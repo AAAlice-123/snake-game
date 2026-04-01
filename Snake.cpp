@@ -22,6 +22,20 @@ void Snake::Reset(int startX, int startY)
     tail_ = node;
 }
 
+void Snake::LoadState(const std::vector<Point>& segments, Direction dir, int pendingGrowth)
+{
+    Clear();
+    direction_ = dir;
+    pendingGrowth_ = pendingGrowth;
+
+    if (segments.empty()) return;
+
+    for (auto it = segments.rbegin(); it != segments.rend(); ++it)
+    {
+        PushFront(*it);
+    }
+}
+
 void Snake::SetDirection(Direction dir)
 {
     direction_ = dir;

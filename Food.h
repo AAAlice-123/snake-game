@@ -8,6 +8,7 @@ public:
     Food(int boardWidth, int boardHeight);
 
     void Respawn(const Snake& snake);
+    void SetPosition(int x, int y);
     Point Position() const;
 
 private:

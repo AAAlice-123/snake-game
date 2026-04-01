@@ -24,6 +24,7 @@ public:
     ~Snake();
 
     void Reset(int startX, int startY);
+    void LoadState(const std::vector<Point>& segments, Direction dir, int pendingGrowth);
     void SetDirection(Direction dir);
     Direction GetDirection() const;
 

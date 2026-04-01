@@ -18,10 +18,24 @@ int Game::Run()
 {
     renderer_.Initialize();
     highScore_ = saveSystem_.LoadHighScore();
+    SaveData savedData;
+    bool hasSavedData = saveSystem_.LoadGame(savedData);
 
     while (running_)
     {
-        StartRound();
+        if (hasSavedData)
+        {
+            snake_.LoadState(savedData.segments, savedData.direction, 0);
+            food_.SetPosition(savedData.food.x, savedData.food.y);
+            score_ = savedData.score;
+            isGameOver_ = false;
+            hasSavedData = false;
+        }
+        else
+        {
+            StartRound();
+        }
+
         while (!isGameOver_)
         {
             renderer_.DrawFrame(snake_, food_, score_, highScore_);
@@ -114,7 +128,15 @@ void Game::Update()
     if (snake_.SelfCollision())
     {
         isGameOver_ = true;
+        return;
     }
+
+    SaveData data;
+    data.score = score_;
+    data.direction = snake_.GetDirection();
+    data.food = food_.Position();
+    data.segments = snake_.GetSegments();
+    saveSystem_.SaveGame(data);
 }
 
 void Game::HandleDirectionChange(Direction newDirection)

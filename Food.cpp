@@ -20,6 +20,11 @@ void Food::Respawn(const Snake& snake)
     position_ = {x, y};
 }
 
+void Food::SetPosition(int x, int y)
+{
+    position_ = {x, y};
+}
+
 Point Food::Position() const
 {
     return position_;
