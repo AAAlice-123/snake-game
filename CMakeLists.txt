@@ -6,16 +6,18 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(${PROJECT_NAME}
-	main.cpp
-	Game.cpp
-	Snake.cpp
-	Food.cpp
-	Renderer.cpp
-	Input.cpp
-	SaveSystem.cpp
+include_directories(${CMAKE_CURRENT_SOURCE_DIR})
+
+file(GLOB_RECURSE SRC_FILES
+    "main.cpp"
+    "core/*.cpp"
+    "systems/*.cpp"
+    "gameplay/*.cpp"
+    "persistence/*.cpp"
 )
 
+add_executable(${PROJECT_NAME} ${SRC_FILES})
+
 if(MINGW)
-	target_link_libraries(${PROJECT_NAME} PRIVATE winmm)
+    target_link_libraries(${PROJECT_NAME} PRIVATE winmm)
 endif()

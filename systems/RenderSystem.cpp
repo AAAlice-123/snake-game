@@ -1,9 +1,10 @@
-#include "Renderer.h"
-
+#include "RenderSystem.h"
 #include <ctime>
 
 namespace
 {
+constexpr int kMaxCellSpanX = 2;
+
 bool IsWideGlyph(wchar_t ch)
 {
     // Common CJK/Fullwidth ranges used by console text.
@@ -36,7 +37,7 @@ void Renderer::Initialize()
     cursorInfo.bVisible = FALSE;
     SetConsoleCursorInfo(console_, &cursorInfo);
 
-    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleOutputCP(936); // Set to GBK for Chinese environment
     std::srand(static_cast<unsigned int>(std::time(nullptr)));
 
     RebuildBuffers();
@@ -65,7 +66,12 @@ bool Renderer::IsWideMode() const
     return wideMode_;
 }
 
-void Renderer::DrawFrame(const Snake& snake, const Food& food, int score, int highScore)
+void Renderer::DrawFrame(const Snake& snake,
+                         const Food& food,
+                         int score,
+                         int highScore,
+                         int fruitsEaten,
+                         const std::wstring& difficultyText)
 {
     ClearBackBuffer();
 
@@ -111,9 +117,11 @@ void Renderer::DrawFrame(const Snake& snake, const Food& food, int score, int hi
         }
     }
 
-    showScore(PromptStartX() - 20, 0, score, highScore);
+    // 更新当前难度显示
+    showScore(PromptStartX() - 20, 0, score, highScore, fruitsEaten, difficultyText);
     Prompt_info(PromptStartX() - 20, 1);
 
+    // 刷新屏幕
     RenderDiff();
 }
 
@@ -136,7 +144,8 @@ int Renderer::BoardRenderWidth() const
 
 int Renderer::PromptStartX() const
 {
-    return BoardRenderWidth() + 3;
+    // Keep right-side UI anchored: mode switching changes map glyph width only.
+    return (boardWidth_ + 2) * kMaxCellSpanX + 3;
 }
 
 int Renderer::IndexOf(int x, int y) const
@@ -146,8 +155,9 @@ int Renderer::IndexOf(int x, int y) const
 
 void Renderer::RebuildBuffers()
 {
-    screenWidth_ = PromptStartX() + 34;
-    screenHeight_ = (boardHeight_ + 4 > 22) ? (boardHeight_ + 4) : 22;
+    // Ensure wide mode characters are accounted for in buffer size
+    screenWidth_ = PromptStartX() + 60; 
+    screenHeight_ = (boardHeight_ + 4 > 25) ? (boardHeight_ + 4) : 25;
 
     frontBuffer_.assign(screenWidth_ * screenHeight_, {L'\0', 0});
     backBuffer_.assign(screenWidth_ * screenHeight_, {L' ', 0x07});
@@ -185,10 +195,9 @@ void Renderer::DrawText(int x, int y, const std::wstring& text, WORD attr)
     {
         wchar_t ch = text[i];
         SetCell(drawX, y, ch, attr);
-
         if (IsWideGlyph(ch))
         {
-            // Keep logical buffer aligned with console's double-column glyph.
+            // Reserve trailing cell for full-width glyph to keep the buffer aligned.
             SetCell(drawX + 1, y, L' ', attr);
             drawX += 2;
         }
@@ -247,12 +256,28 @@ void Renderer::RenderDiff()
     }
 }
 
-void Renderer::showScore(int x, int y, int score, int highScore)
+void Renderer::showScore(int x,
+                         int y,
+                         int score,
+                         int highScore,
+                         int fruitsEaten,
+                         const std::wstring& difficultyText)
 {
-    DrawText(x + 20, y + 17, L"● 当前积分: ", 0x0F);
-    DrawText(x + 31, y + 17, std::to_wstring(score), 0x0C);
-    DrawText(x + 20, y + 18, L"● 最高积分: ", 0x0F);
-    DrawText(x + 31, y + 18, std::to_wstring(highScore), 0x0A);
+    const int left = x + 20;
+    const int right = screenWidth_ - 1;
+    for (int row = y + 17; row <= y + 20; ++row)
+    {
+        for (int col = left; col <= right; ++col)
+        {
+            SetCell(col, row, L' ', 0x07); // 清空之前的显示
+        }
+    }
+
+    // 显示当前难度
+    DrawText(x + 20, y + 17, L"● 当前难度：" + difficultyText, 0x0F);
+    DrawText(x + 20, y + 18, L"● 已吃水果：" + std::to_wstring(fruitsEaten) + L" 个", 0x0F);
+    DrawText(x + 20, y + 19, L"● 当前积分：" + std::to_wstring(score) + L" 分", 0x0F);
+    DrawText(x + 20, y + 20, L"● 最高积分：" + std::to_wstring(highScore) + L" 分", 0x0F);
 }
 
 void Renderer::Prompt_info(int x, int y)
@@ -270,7 +295,9 @@ void Renderer::Prompt_info(int x, int y)
     DrawText(x + initialX, y + initialY++, L"   □ 向右移动: D / →", 0x0B);
     DrawText(x + initialX, y + initialY++, L"   □ 向下移动: S / ↓", 0x0B);
     DrawText(x + initialX, y + initialY++, L"   □ 向上移动: W / ↑", 0x0B);
-    DrawText(x + initialX, y + initialY++, L"   □ 开始游戏: 任意方向键", 0x0B);
+    DrawText(x + initialX, y + initialY++, L"   □ 开始游戏: 任意按键", 0x0B);
+    DrawText(x + initialX, y + initialY++, L"   □ 难度切换: V (低/中/高)", 0x0B);
+    DrawText(x + initialX, y + initialY++, L"   □ 暂停/继续: P", 0x0B);
     DrawText(x + initialX, y + initialY++, L"   □ 模式切换: Enter 半角/全角", 0x0E);
     DrawText(x + initialX, y + initialY++, L"   □ 退出游戏: X", 0x0B);
     initialY++;

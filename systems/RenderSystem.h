@@ -5,8 +5,8 @@
 #include <string>
 #include <vector>
 
-#include "Food.h"
-#include "Snake.h"
+#include "gameplay/Food.h"
+#include "gameplay/Snake.h"
 
 class Renderer
 {
@@ -19,7 +19,12 @@ public:
     void ToggleWideMode();
     bool IsWideMode() const;
 
-    void DrawFrame(const Snake& snake, const Food& food, int score, int highScore);
+    void DrawFrame(const Snake& snake,
+                   const Food& food,
+                   int score,
+                   int highScore,
+                   int fruitsEaten,
+                   const std::wstring& difficultyText);
     void DrawGameOverOverlay();
 
 private:
@@ -51,7 +56,12 @@ private:
     void DrawLogicalCell(int logicalX, int logicalY, wchar_t ch, WORD attr);
     void RenderDiff();
 
-    void showScore(int x, int y, int score, int highScore);
+    void showScore(int x,
+                   int y,
+                   int score,
+                   int highScore,
+                   int fruitsEaten,
+                   const std::wstring& difficultyText);
     void Prompt_info(int x, int y);
     void gameOver_info();
 };

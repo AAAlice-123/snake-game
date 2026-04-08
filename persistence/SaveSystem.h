@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "Snake.h"
+#include "gameplay/Snake.h"
 
 struct SaveData
 {
